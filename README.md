@@ -30,6 +30,8 @@ Options:
   -pw --password     Set password of database user
   --gdpr             Enable GDPR data filtering
   --keep-user-data   Keeping Shopware user tables when --gdpr option is used
+  --keep-integrations  Comma-separated list of integration labels to keep when --gdpr option is used (e.g. "Playwright,Shopmon"),
+                       the integration "WW Factory" is always kept
 ```
 
 Your dump will be written to `dump.sql.gz`.
