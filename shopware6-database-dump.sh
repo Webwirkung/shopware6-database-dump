@@ -83,7 +83,8 @@ Options:
   -l --password      Set password of database user
   --gdpr             Enable GDPR data filtering
   --keep-user-data   Keeping Shopware user tables when --gdpr option is used
-  --keep-integrations  Comma-separated list of integration labels to keep when --gdpr option is used (e.g. "Playwright,Shopmon")
+  --keep-integrations  Comma-separated list of integration labels to keep when --gdpr option is used (e.g. "Myfactory,Brevo"),
+                       the integrations "${_ALWAYS_KEPT_INTEGRATIONS}" are always kept
 HEREDOC
 }
 
@@ -101,6 +102,7 @@ _USE_DEBUG=0
 _OPTION_GDPR=0
 _OPTION_KEEP_USER_DATA=0
 _OPTION_KEEP_INTEGRATIONS=
+_ALWAYS_KEPT_INTEGRATIONS="WW Factory,Playwright,Shopmon"
 _DATABASE=
 _HOST=127.0.0.1
 _PORT=3306
@@ -275,12 +277,13 @@ _dump() {
     | LANG=C LC_CTYPE=C LC_ALL=C sed -e '/^ALTER DATABASE/d' \
     >> ${_FILENAME}
 
-  if ((_OPTION_GDPR)) && [[ -n "${_OPTION_KEEP_INTEGRATIONS}" ]]
+  if ((_OPTION_GDPR))
   then
+    _KEPT_INTEGRATIONS="${_ALWAYS_KEPT_INTEGRATIONS}${_OPTION_KEEP_INTEGRATIONS:+,${_OPTION_KEEP_INTEGRATIONS}}"
     # Build SQL IN clause from comma-separated labels
-    _INTEGRATION_WHERE=$(echo "${_OPTION_KEEP_INTEGRATIONS}" | sed "s/[^,]*/'&'/g")
+    _INTEGRATION_WHERE=$(echo "${_KEPT_INTEGRATIONS}" | sed "s/[^,]*/'&'/g")
 
-    printf ">> Preserving integrations: %s\\n" "${_OPTION_KEEP_INTEGRATIONS}"
+    printf ">> Preserving integrations: %s\\n" "${_KEPT_INTEGRATIONS}"
 
     mysqldump ${_COLUMN_STATISTICS} --no-tablespaces --no-create-info --skip-triggers --quick -C --hex-blob --single-transaction \
       --host=${_HOST} --port=${_PORT} --user=${_USER} --password=${_PASSWORD} \
