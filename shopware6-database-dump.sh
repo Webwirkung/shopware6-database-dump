@@ -209,6 +209,7 @@ _dump() {
     _IGNORED_TABLES=(
       acl_user_role
       cart
+      consent_log
       customer
       customer_address
       customer_recovery
@@ -223,11 +224,14 @@ _dump() {
       integration
       integration_role
       log_entry
+      mcp_tool_result_cache
       message_queue_stats
       messenger_messages
       newsletter_recipient
       newsletter_recipient_tag
       notification
+      oauth_auth_code
+      oauth_user
       order
       order_address
       order_customer
@@ -241,11 +245,15 @@ _dump() {
       order_transaction_capture
       order_transaction_capture_refund
       order_transaction_capture_refund_position
+      payment_token
       product_review
       product_review_translation
+      promotion_individual_code
       promotion_persona_customer
       refresh_token
       sales_channel_api_context
+      sales_channel_tracking_customer
+      sales_channel_tracking_order
       state_machine_history
       user_recovery
       version
