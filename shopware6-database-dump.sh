@@ -67,8 +67,8 @@ _print_help() {
 Dumps a Shopware 6 database with a bit of cleanup and a GDPR mode ignoring more data.
 
 Usage:
-  ${_ME} [filename.sql] --database db_name --user username --password password [--host 127.0.0.1] [--port 3306] [--gdpr] [--keep-user-data]
-  ${_ME} [filename.sql] -d db_name -u username -l password [-H 127.0.0.1] [-p 3306] [--gdpr] [--keep-user-data]
+  ${_ME} [filename.sql] --database db_name --user username --password password [--host 127.0.0.1] [--port 3306] [--gdpr] [--keep-user-data] [--ignore-tables table_a,table_b]
+  ${_ME} [filename.sql] -d db_name -u username -l password [-H 127.0.0.1] [-p 3306] [--gdpr] [--keep-user-data] [--ignore-tables table_a,table_b]
   ${_ME} -h | --help
 
 Arguments:
@@ -85,6 +85,8 @@ Options:
   --keep-user-data   Keeping Shopware user tables when --gdpr option is used
   --keep-integrations  Comma-separated list of integration labels to keep when --gdpr option is used (e.g. "Myfactory,Brevo"),
                        the integrations "${_ALWAYS_KEPT_INTEGRATIONS}" are always kept
+  --ignore-tables      Comma-separated list of further tables whose rows are left out (e.g. "user_access_key,scheduled_task"),
+                       the tables themselves are created empty
 HEREDOC
 }
 
@@ -102,6 +104,7 @@ _USE_DEBUG=0
 _OPTION_GDPR=0
 _OPTION_KEEP_USER_DATA=0
 _OPTION_KEEP_INTEGRATIONS=
+_OPTION_IGNORE_TABLES=
 _ALWAYS_KEPT_INTEGRATIONS="WW Factory,Playwright,Shopmon"
 _DATABASE=
 _HOST=127.0.0.1
@@ -141,6 +144,10 @@ do
       ;;
     --keep-integrations)
       _OPTION_KEEP_INTEGRATIONS="$(__get_option_value "${__arg}" "${__val:-}")"
+      shift
+      ;;
+    --ignore-tables)
+      _OPTION_IGNORE_TABLES="$(__get_option_value "${__arg}" "${__val:-}")"
       shift
       ;;
     -d|--database)
@@ -202,36 +209,108 @@ _dump() {
     _IGNORED_TABLES=(
       acl_user_role
       cart
+      consent_log
       customer
       customer_address
       customer_recovery
       customer_tag
       customer_wishlist
       customer_wishlist_product
+      document
+      document_file
       elasticsearch_index_task
+      import_export_file
       import_export_log
       integration
       integration_role
       log_entry
+      mcp_tool_result_cache
       message_queue_stats
+      messenger_messages
       newsletter_recipient
       newsletter_recipient_tag
+      notification
+      oauth_auth_code
+      oauth_user
       order
       order_address
       order_customer
       order_delivery
       order_delivery_position
       order_line_item
+      order_return
+      order_return_line_item
       order_tag
       order_transaction
+      order_transaction_capture
+      order_transaction_capture_refund
+      order_transaction_capture_refund_position
+      payment_token
       product_review
+      product_review_translation
+      promotion_individual_code
       promotion_persona_customer
       refresh_token
       sales_channel_api_context
+      sales_channel_tracking_customer
+      sales_channel_tracking_order
       state_machine_history
+      user_recovery
       version
       version_commit
       version_commit_data
+      webhook_event_log
+      b2b_business_partner
+      b2b_components_advanced_product_catalogs
+      b2b_components_advanced_product_catalogs_category
+      b2b_components_approval_rule
+      b2b_components_budget
+      b2b_components_budget_notification_recipient
+      b2b_components_budget_organization
+      b2b_components_budget_organization_sharing
+      b2b_components_employee_wishlist
+      b2b_components_employee_wishlist_product
+      b2b_components_individual_pricing_company_assignment
+      b2b_components_individual_pricing_company_assignment_unit
+      b2b_components_individual_pricing_computed_cache
+      b2b_components_migration_error
+      b2b_components_migration_map
+      b2b_components_organization
+      b2b_components_organization_customer_address
+      b2b_components_organization_payment_method
+      b2b_components_organization_shipping_method
+      b2b_components_pending_order
+      b2b_components_pending_order_address
+      b2b_components_role
+      b2b_components_shopping_list
+      b2b_components_shopping_list_line_item
+      b2b_components_subscription_budget
+      b2b_components_subscription_employee
+      b2b_employee
+      b2b_employee_account
+      b2b_order_employee
+      quote
+      quote_comment
+      quote_delivery
+      quote_delivery_position
+      quote_document
+      quote_employee
+      quote_employee_notification_recipient
+      quote_history
+      quote_line_item
+      quote_line_item_history
+      quote_notification_recipient
+      quote_transaction
+      sso_provider_customer
+      subscription
+      subscription_address
+      subscription_cart
+      subscription_customer
+      subscription_tag_mapping
+      swag_delay_action
+      swag_sequence_webhook_event_log
+      frosh_mail_archive
+      frosh_mail_archive_attachment
       klarna_payment_request_log
       payone_payment_card
       payone_payment_mandate
@@ -247,6 +326,7 @@ _dump() {
       ww_booking_attendee
       ww_trail_email_token
       ww_trail_stop_email
+      ww_d365_message
     )
 
     if ((!_OPTION_KEEP_USER_DATA))
@@ -255,7 +335,6 @@ _dump() {
         user
         user_access_key
         user_config
-        user_recovery
       )
     fi
   fi
@@ -263,6 +342,15 @@ _dump() {
   _IGNORED_TABLES+=('enqueue')
   _IGNORED_TABLES+=('product_keyword_dictionary')
   _IGNORED_TABLES+=('product_search_keyword')
+
+  if [[ -n "${_OPTION_IGNORE_TABLES}" ]]
+  then
+    printf ">> Leaving out the rows of: %s\\n" "${_OPTION_IGNORE_TABLES}"
+    while read -r _TABLE
+    do
+      _IGNORED_TABLES+=("${_TABLE}")
+    done < <(printf "%s\\n" "${_OPTION_IGNORE_TABLES}" | tr ',' '\n')
+  fi
 
   _IGNORED_TABLES_ARGUMENTS=()
   for _TABLE in "${_IGNORED_TABLES[@]}"
